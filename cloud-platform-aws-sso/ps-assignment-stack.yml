@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: |
+  CloudFormation stack for provisioning AWS Identity Center Permission Set assignments.
+  This stack should be deployed after the stack that manages the Permission Sets.
+  NOTE: This template must be deployed using the 'aws cloudformation package' command.
+
+Parameters:
+  IdentityCenterInstanceArn:
+    Type: String
+    Description: The ARN of the AWS Identity Center instance (e.g., arn:aws:sso:::instance/ssoins-xxxxxxxxxxxxxxxx).
+  ConfigurationYaml:
+    Type: String
+    Description: A YAML string describing the entire Identity Center configuration.
+
+Resources:
+  # --- Resources for Permission Set Assignment ---
+
+  PermissionProvisionerLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Path: /
+      Policies:
+        - PolicyName: LambdaLoggingPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: 'arn:aws:logs:*:*:*'
+        - PolicyName: SSOAdminAndIdentityStorePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sso-admin:ProvisionPermissionSet
+                  - sso-admin:CreateAccountAssignment
+                  - sso-admin:DeleteAccountAssignment
+                  - sso-admin:DescribePermissionSetProvisioningStatus
+                  - sso-admin:DescribeAccountAssignmentCreationStatus
+                  - sso-admin:DescribeAccountAssignmentDeletionStatus
+                  - sso-admin:ListPermissionSets
+                  - sso-admin:DescribePermissionSet
+                  - sso-admin:ListInstances
+                  - identitystore:ListGroups
+                Resource: '*'
+
+  PermissionProvisionerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Handler: index.handler
+      Role: !GetAtt PermissionProvisionerLambdaRole.Arn
+      Runtime: python3.11
+      Timeout: 900
+      Code: ./sso_provisioner
+
+  PermissionSetAssignment:
+    Type: Custom::PermissionSetProvisioner
+    Properties:
+      ServiceToken: !GetAtt PermissionProvisionerFunction.Arn
+      IdentityCenterInstanceArn: !Ref IdentityCenterInstanceArn
+      AssignmentsYaml: !Ref ConfigurationYaml
+
+Outputs:
+  AssignmentManagerResource:
+    Description: A reference to the custom resource managing the assignments.
+    Value: !Ref PermissionSetAssignment
+

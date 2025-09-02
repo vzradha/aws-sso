@@ -1,0 +1,71 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: |
+  CloudFormation stack to deploy custom resources for provisioning AWS Identity 
+  Center Permission Sets from a YAML configuration.
+  NOTE: This template must be deployed using the 'aws cloudformation package' command.
+
+Parameters:
+  IdentityCenterInstanceArn:
+    Type: String
+    Description: The ARN of the AWS Identity Center instance (e.g., arn:aws:sso:::instance/ssoins-xxxxxxxxxxxxxxxx).
+  ConfigurationYaml:
+    Type: String
+    Description: A YAML string describing the entire Identity Center configuration.
+
+Resources:
+  # --- Resources for Permission Set Management ---
+
+  PermissionSetManagerLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      Path: /
+      Policies:
+        - PolicyName: LambdaLoggingPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: 'arn:aws:logs:*:*:*'
+        - PolicyName: SSOAdminForPermissionSetsPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sso-admin:CreatePermissionSet
+                  - sso-admin:UpdatePermissionSet
+                  - sso-admin:DeletePermissionSet
+                  - sso-admin:AttachManagedPolicyToPermissionSet
+                  - sso-admin:DetachManagedPolicyFromPermissionSet
+                  - sso-admin:ListManagedPoliciesInPermissionSet
+                  - sso-admin:ListPermissionSets
+                  - sso-admin:DescribePermissionSet
+                Resource: '*'
+
+  PermissionSetManagerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Handler: index.handler
+      Role: !GetAtt PermissionSetManagerLambdaRole.Arn
+      Runtime: python3.11
+      Timeout: 900
+      Code: ./permission_set_manager
+
+  PermissionSetManager:
+    Type: Custom::PermissionSetManager
+    Properties:
+      ServiceToken: !GetAtt PermissionSetManagerFunction.Arn
+      IdentityCenterInstanceArn: !Ref IdentityCenterInstanceArn
+      ConfigurationYaml: !Ref ConfigurationYaml
+
+Outputs:
+  PermissionSetManagerResource:
+    Description: A reference to the custom resource managing the permission sets.
+    Value: !Ref PermissionSetManager
