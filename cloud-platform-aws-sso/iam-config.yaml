@@ -1,0 +1,85 @@
+identityCenter:
+  name: tabdev-sso
+  delegatedAdminAccount: Audit
+  identityCenterPermissionSets:
+    - name: GlobalAdministratorPermissionSet
+      policies:
+        awsManaged:
+          - arn:aws:iam::aws:policy/AdministratorAccess
+      sessionDuration: 180
+
+    - name: SystemAdministratorPermissionSet
+      policies:
+        awsManaged:
+          - arn:aws:iam::aws:policy/job-function/SystemAdministrator
+      sessionDuration: 180
+
+    - name: ReadOnlyPermissionSet
+      policies:
+        awsManaged:
+          - arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+      sessionDuration: 60
+
+    - name: BillingPermissionSet
+      policies:
+        awsManaged:
+          - arn:aws:iam::aws:policy/job-function/Billing
+      sessionDuration: 60
+
+  identityCenterAssignments:
+    - name: GlobalAdministratorAssignment
+      permissionSetName: GlobalAdministratorPermissionSet
+      principalId: "e93ec498-6011-702e-8100-9e3c7dd11731"
+      principalType: GROUP
+      deploymentTargets:
+        accounts:
+          ### Core Accounts ###
+
+          
+
+    - name: SystemAdministratorAssignment
+      permissionSetName: SystemAdministratorPermissionSet
+      principalId: "09ce2488-2071-70ba-af17-d9bd5044dd2e"
+      principalType: GROUP
+      deploymentTargets:
+        accounts:
+          
+
+    - name: ReadOnlyAssignment
+      permissionSetName: ReadOnlyPermissionSet
+      principalId: "b96e24e8-10d1-700e-516a-4d4fa06d057a"
+      principalType: GROUP
+      deploymentTargets:
+        accounts:
+          ### Core Accounts ###
+
+          - Audit
+          - LogArchive
+          - ap-syd-mag-core-acc-network
+          - ap-syd-mag-core-acc-shared
+
+          ### Magentus AU Customer Accounts ###
+
+          - ap-syd-path-north-acc-evo-test
+          - ap-syd-path-north-acc-evo-prod
+          - ap-syd-path-north-acc-evo-config
+          - ap-syd-path-north-acc-network
+          - ap-syd-path-north-acc-shared
+
+          ### Magentus AU Internal Accounts ###
+          - ap-syd-int-acc-network
+          - ap-syd-int-acc-shared
+          - ap-syd-int-innovate-acc-evo-config
+
+          ### Magentus Internal CHARM Account ###
+          - ap-syd-charm-int-acc-charm-dev
+          ### Vendor Accounts ###
+          - ap-syd-vendor-acc-evo-powerbi
+
+          ### Melb Health Accounts ###
+          - ap-syd-melb-health-acc-network
+          - ap-syd-melb-health-acc-shared
+          - ap-syd-melb-health-acc-evo-test
+          - ap-syd-melb-health-acc-evo-config
+          #- ap-syd-melb-health-acc-evo-train
+          #- ap-syd-melb-health-acc-evo-prod
